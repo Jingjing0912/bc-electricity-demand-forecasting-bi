@@ -1,0 +1,3 @@
+Year_Month,QA_Status,Balance_Recon_Diff_MWh,Cross_Table_Gen_Diff_MWh,Source_Sum_Diff_MWh,Notes
+2019-02,FLAG_BALANCE_DIFF,-70931.0,0.0,0.0,Avail-(Gen+Rec-Del)=-70931 MWh
+2026-08,FLAG_SOURCE_SUM,0.0,0.0,2389.0,Gen-SourceSum=+2389 MWh

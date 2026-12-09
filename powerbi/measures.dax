@@ -1,0 +1,94 @@
+// ============================================================================
+// Power BI Core DAX Measures — BC Electricity Demand, Trade & Forecasting
+// Data Model: Star Schema anchored on Dim_Date (1:*) -> Fact_BC_Electricity_Monthly,
+//             Fact_Generation_By_Source (unpivoted via Power Query), and
+//             Fact_Demand_Forecast_12M, plus Dim_Generation_Source (1:*).
+// ============================================================================
+
+// 1. Total Provincial Demand (GWh)
+Total Demand (GWh) =
+SUM( Fact_BC_Electricity_Monthly[Demand_Available_GWh] )
+
+// 2. Total Domestic Generation (GWh)
+Total Generation (GWh) =
+DIVIDE( SUM( Fact_BC_Electricity_Monthly[Total_Generation_MWh] ), 1000 )
+
+// 3. Net Imports (GWh) — Positive = Net Importer, Negative = Net Exporter
+Net Imports (GWh) =
+DIVIDE( SUM( Fact_BC_Electricity_Monthly[Net_Imports_MWh] ), 1000 )
+
+// 4. Hydroelectric Share of Total Generation (%)
+Hydro Share % =
+DIVIDE(
+    SUM( Fact_BC_Electricity_Monthly[Hydro_MWh] ),
+    SUM( Fact_BC_Electricity_Monthly[Total_Generation_MWh] ),
+    0
+)
+
+// 5. Renewable Share % (using Dim_Generation_Source + CALCULATE filter override)
+Renewable Share % =
+DIVIDE(
+    CALCULATE(
+        SUM( Fact_Generation_By_Source[Generation_MWh] ),
+        Dim_Generation_Source[Renewable_Category] = "Renewable"
+    ),
+    CALCULATE(
+        SUM( Fact_Generation_By_Source[Generation_MWh] ),
+        ALL( Dim_Generation_Source[Source_Name], Dim_Generation_Source[Renewable_Category] )
+    ),
+    0
+)
+
+// 6. Year-over-Year Demand Change % (Time Intelligence with SAMEPERIODLASTYEAR)
+Demand YoY % =
+VAR CurrentDemand = [Total Demand (GWh)]
+VAR PriorYearDemand =
+    CALCULATE(
+        [Total Demand (GWh)],
+        SAMEPERIODLASTYEAR( Dim_Date[Date_Key] )
+    )
+RETURN
+    DIVIDE( CurrentDemand - PriorYearDemand, PriorYearDemand )
+
+// 7. Rolling 12-Month Average Demand (GWh)
+Rolling 12M Avg Demand (GWh) =
+AVERAGEX(
+    DATESINPERIOD(
+        Dim_Date[Date_Key],
+        LASTDATE( Dim_Date[Date_Key] ),
+        -12,
+        MONTH
+    ),
+    [Total Demand (GWh)]
+)
+
+// 8. Peak Demand Month Rank within Selected Period (RANKX)
+Monthly Demand Rank =
+RANKX(
+    ALLSELECTED( Dim_Date[Year_Month] ),
+    [Total Demand (GWh)],
+    ,
+    DESC,
+    DENSE
+)
+
+// 9. Forecast Base Demand (GWh) & Scenario Toggle (Base / High +5% / Mild -5%)
+Forecast Base Demand (GWh) =
+SUM( Fact_Demand_Forecast_12M[Forecast_Base_GWh] )
+
+Selected Scenario Forecast (GWh) =
+VAR ScenarioChoice = SELECTEDVALUE( Scenario_Parameter[Scenario], "Base" )
+RETURN
+    SWITCH(
+        ScenarioChoice,
+        "High Growth (+5%)", SUM( Fact_Demand_Forecast_12M[Scenario_High_Growth_Plus5Pct_GWh] ),
+        "Mild Weather (-5%)", SUM( Fact_Demand_Forecast_12M[Scenario_Mild_Weather_Minus5Pct_GWh] ),
+        [Forecast Base Demand (GWh)]
+    )
+
+// 10. Automated Reconciliation Variance Monitor (Flags 2019-02 -70,931 MWh Variance)
+Recon Flagged Months =
+CALCULATE(
+    COUNTROWS( Fact_BC_Electricity_Monthly ),
+    Fact_BC_Electricity_Monthly[QA_Status] <> "PASS"
+)

@@ -1,0 +1,7 @@
+Source_Code,Source_Column,Source_Name,StatCan_Label,Renewable_Category,Dispatch_Profile
+SRC_HYDRO,Hydro_MWh,Hydroelectric,Hydraulic turbine,Renewable,Baseload & Storage
+SRC_COMB,Combustible_MWh,Combustible Fuels (Biomass & Thermal),Total electricity production from combustible fuels,Thermal / Mixed,Dispatchable / Industrial
+SRC_WIND,Wind_MWh,Wind Power,Wind power turbine,Renewable,Variable Renewable
+SRC_SOLAR,Solar_MWh,Solar,Solar,Renewable,Variable Renewable
+SRC_TIDAL,Tidal_MWh,Tidal,Tidal power turbine,Renewable,Marine
+SRC_OTHER,Other_MWh,Other Generation,Other types of electricity generation,Other,Miscellaneous
