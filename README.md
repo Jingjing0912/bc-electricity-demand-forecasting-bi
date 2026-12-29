@@ -3,9 +3,9 @@
 [![Python](https://img.shields.io/badge/Python-Stdlib%20ETL%20%26%20Forecasting-3776AB?logo=python&logoColor=white)](#repository-structure)
 [![SQL Server](https://img.shields.io/badge/MS%20SQL%20Server-Star%20Schema%20%26%20QA-CC2927?logo=microsoftsqlserver&logoColor=white)](#repository-structure)
 [![Excel](https://img.shields.io/badge/Microsoft%20Excel-KPI%20%26%20Scenario%20Workbook-217346?logo=microsoftexcel&logoColor=white)](#repository-structure)
-[![Power BI](https://img.shields.io/badge/Power%20BI-Star%20Schema%20%26%20DAX-F2C811?logo=powerbi&logoColor=black)](#repository-structure)
+[![Power BI DAX](https://img.shields.io/badge/Power%20BI-DAX%20Measure%20Scripts-F2C811?logo=powerbi&logoColor=black)](#repository-structure)
 
-End-to-end **Python + Microsoft SQL Server (T-SQL) + Advanced Excel + Power BI** analytics pipeline analysing **129 consecutive months (`2016-01` to `2026-09`)** of official Statistics Canada electricity generation, cross-border trade (US & interprovincial imports/exports), and provincial demand for **British Columbia**, paired with a leak-free **12-month out-of-sample forecasting backtest** and **2026–2027 scenario model**.
+End-to-end **Python + Microsoft SQL Server (T-SQL) + Native Microsoft Excel** analytics repository (with ready-to-load Power BI DAX measure scripts and build guide) analysing **129 consecutive months (`2016-01` to `2026-09`)** of official Statistics Canada electricity generation, cross-border trade (US & interprovincial imports/exports), and provincial demand for **British Columbia**, paired with a leak-free **12-month out-of-sample forecasting backtest** and **2026–2027 scenario model**.
 
 > **Official Data Sources (Statistics Canada Open Licence):**  
 > - [Table 25-10-0015-01](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510001501) — Electric power generation, monthly generation by type of electricity  
@@ -20,8 +20,8 @@ flowchart LR
     A["Statistics Canada Raw CSVs<br/>25-10-0015-01 & 25-10-0016-01<br/>(BC, 2016-01 to 2026-09)"] --> B["python/01_etl_reconcile.py<br/>Star Schema prep & 3-way<br/>accounting reconciliation QA"]
     B --> C["python/02_forecast_demand.py<br/>4-model 12M holdout backtest<br/>& 2026-10..2027-09 scenarios"]
     B --> D["sql/01–03 T-SQL Scripts<br/>Star Schema, 6 QA gates &<br/>Rolling-12M / YoY views"]
-    C --> E["Excel Executive Workbook<br/>XLOOKUP, SUMIFS, Pivot/Slicers,<br/>Data Validation & QA flags"]
-    C --> F["Power BI Desktop (DAX)<br/>Power Query Unpivot/Merge,<br/>Star Schema & 10 DAX measures"]
+    C --> E["Native Excel Executive Workbook<br/>SUMIFS, COUNTIFS, INDEX/MATCH,<br/>IFS, PivotTable & Chart"]
+    C --> F["Power BI Build Assets<br/>Curated Star Schema CSVs,<br/>DAX Scripts & Build Guide"]
 ```
 
 ---
@@ -90,9 +90,9 @@ bc-electricity-demand-forecasting-bi/
 │   ├── 02_reconciliation_qa.sql               # 6 reusable T-SQL QA & shock-detection gates
 │   └── 03_analysis_views.sql                  # Rolling-12M, YoY, peak-rank & actual-vs-forecast views
 ├── excel/
-│   └── BC_Electricity_Executive_Template.xlsx # Native Excel KPI, QA & Scenario workbook
+│   └── BC_Electricity_Executive_Template.xlsx # Completed native Excel KPI, QA, PivotTable & Chart workbook
 ├── powerbi/
-│   └── measures.dax                           # 10 production DAX measures (Time Intel, RANKX, Scenarios)
+│   └── measures.dax                           # 10 ready-to-load DAX measure definitions for Power BI Desktop
 └── docs/
     ├── DATA_DICTIONARY.md                     # Star Schema column definitions & QA exception log
     └── EXCEL_AND_POWERBI_BUILD_GUIDE.md       # Step-by-step Excel + Power BI Desktop build guide
@@ -109,8 +109,8 @@ python3 python/03_build_excel_template.py
 ```
 
 1. **SQL Server:** Execute `sql/01_create_tables.sql` → `sql/02_reconciliation_qa.sql` → `sql/03_analysis_views.sql` in SSMS or Azure Data Studio.
-2. **Excel:** Open `excel/BC_Electricity_Executive_Template.xlsx` and follow `docs/EXCEL_AND_POWERBI_BUILD_GUIDE.md` (Part 1) to complete dynamic `XLOOKUP`, `SUMIFS`, `COUNTIFS`, `IF/IFS/IFERROR`, Data Validation, Conditional Formatting, and Pivot Dashboard views.
-3. **Power BI Desktop:** Connect to `data/curated/` (`bc_generation_by_source_wide.csv`, `fact_bc_electricity_monthly.csv`, `dim_date.csv`, `dim_generation_source.csv`, `fact_demand_forecast_12m.csv`), follow Part 2 of `docs/EXCEL_AND_POWERBI_BUILD_GUIDE.md`, and load `powerbi/measures.dax`.
+2. **Excel:** Open `excel/BC_Electricity_Executive_Template.xlsx` to explore the completed `Executive_Dashboard` (`SUMIFS`, `COUNTIFS`, `INDEX/MATCH`, `IF/IFS/IFERROR`, `MAX`), `Pivot_Analysis` PivotTable and chart, and curated data tabs (see `docs/EXCEL_AND_POWERBI_BUILD_GUIDE.md` Part 1 for full formula notes).
+3. **Optional Power BI Desktop Setup:** Connect to `data/curated/` (`bc_generation_by_source_wide.csv`, `fact_bc_electricity_monthly.csv`, `dim_date.csv`, `dim_generation_source.csv`, `fact_demand_forecast_12m.csv`), follow Part 2 of `docs/EXCEL_AND_POWERBI_BUILD_GUIDE.md`, and load `powerbi/measures.dax`.
 
 ---
 
