@@ -39,28 +39,34 @@ DIVIDE(
     0
 )
 
-// 6. Year-over-Year Demand Change % (Time Intelligence with SAMEPERIODLASTYEAR)
+// 6. Year-over-Year Demand Change % (Monthly-Grain Safe via EDATE + TREATAS)
 Demand YoY % =
 VAR CurrentDemand = [Total Demand (GWh)]
+VAR CurrentMonths = VALUES( Fact_BC_Electricity_Monthly[Date_Key] )
+VAR PriorYearMonths =
+    SELECTCOLUMNS( CurrentMonths, "Date_Key", EDATE( Fact_BC_Electricity_Monthly[Date_Key], -12 ) )
 VAR PriorYearDemand =
     CALCULATE(
         [Total Demand (GWh)],
-        SAMEPERIODLASTYEAR( Dim_Date[Date_Key] )
+        REMOVEFILTERS( Dim_Date ),
+        TREATAS( PriorYearMonths, Dim_Date[Date_Key] )
     )
 RETURN
     DIVIDE( CurrentDemand - PriorYearDemand, PriorYearDemand )
 
-// 7. Rolling 12-Month Average Demand (GWh)
+// 7. Rolling 12-Month Average Demand (GWh) (Monthly-Grain Safe)
 Rolling 12M Avg Demand (GWh) =
-AVERAGEX(
-    DATESINPERIOD(
-        Dim_Date[Date_Key],
-        LASTDATE( Dim_Date[Date_Key] ),
-        -12,
-        MONTH
-    ),
-    [Total Demand (GWh)]
-)
+VAR MaxDate = MAX( Dim_Date[Date_Key] )
+VAR StartDate = EDATE( MaxDate, -11 )
+RETURN
+    CALCULATE(
+        AVERAGEX(
+            VALUES( Fact_BC_Electricity_Monthly[Date_Key] ),
+            [Total Demand (GWh)]
+        ),
+        REMOVEFILTERS( Dim_Date ),
+        Dim_Date[Date_Key] >= StartDate && Dim_Date[Date_Key] <= MaxDate
+    )
 
 // 8. Peak Demand Month Rank within Selected Period (RANKX)
 Monthly Demand Rank =
